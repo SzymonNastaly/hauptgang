@@ -35,6 +35,22 @@ class Recipe < ApplicationRecord
       .where("timers_version IS NULL OR timers_version != ?", Llm::TimerInstructions::VERSION)
   }
 
+  # Narrows the current scope to recipes whose name, steps or ingredient lines
+  # contain `query`, ignoring case and accents. Matches in Ruby because
+  # SearchFold has no SQL form shared by SQLite and Postgres, and one user's
+  # cookbooks are small enough to scan.
+  def self.search(query)
+    term = SearchFold.call(query.to_s.strip)
+    return all if term.blank?
+
+    ingredients = Ingredient.where(recipe_id: select(:id)).pluck(:recipe_id, :raw).group_by(&:first)
+    ids = pluck(:id, :name, :instructions).filter_map do |id, name, instructions|
+      texts = [ name, *Array(instructions), *ingredients.fetch(id, []).map(&:last) ]
+      id if texts.any? { |text| SearchFold.call(text.to_s).include?(term) }
+    end
+    where(id: ids)
+  end
+
   # Replace the ingredient rows from an array of raw strings.
   # Existing rows are wiped. `name` is left nil until ParseRecipeIngredientsJob
   # fills structured fields; consumers should fall back to `raw` for display.

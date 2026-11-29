@@ -2,6 +2,10 @@
 module OauthFlowTestHelper
   CLAUDE_REDIRECT_URI = "https://claude.ai/api/mcp/auth_callback"
   CODE_VERIFIER = "a-code-verifier-that-is-at-least-forty-three-characters-long"
+  # The body Claude sends to the registration endpoint.
+  CLAUDE_REGISTRATION = '{"client_name":"Claude","redirect_uris":["https://claude.ai/api/mcp/auth_callback"],' \
+    '"grant_types":["authorization_code","refresh_token"],"response_types":["code"],' \
+    '"token_endpoint_auth_method":"none"}'
 
   def create_oauth_client(name: "Claude", redirect_uri: CLAUDE_REDIRECT_URI)
     Doorkeeper::Application.create!(name:, redirect_uri:, confidential: false)

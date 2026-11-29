@@ -12,7 +12,7 @@ Apple and Google, and that code lives in `Oauth::`. Here MainCourse is the
 server, and nothing is shared between the two.
 
 The `/mcp` endpoint that accepts these tokens is not part of the authorization
-server.
+server. `docs/mcp-server.md` describes it.
 
 ## Endpoints
 
@@ -67,9 +67,9 @@ Doorkeeper copy that value to the code, to the token and to every refreshed
 token. An absent `resource` means the MCP resource. Any other resource goes back
 to the client's redirect URI as `invalid_target`.
 `TokensController#check_resource` answers a foreign `resource` on a token
-request with the same error code. The resource server must
-compare `token.resource` with `AuthorizationServer.mcp_resource` and refuse a
-token without one.
+request with the same error code. `McpServer::TokenVerifier` compares
+`token.resource` with `AuthorizationServer.mcp_resource` and refuses a token
+without one.
 
 **Scope.** The only scope is `recipes`. `bind_resource` also sets `scope` to it,
 because some clients ask for `offline_access` or for nothing. Refresh tokens are
@@ -78,9 +78,10 @@ always issued.
 **Refresh rotation.** The `previous_refresh_token` column selects Doorkeeper's
 rotation mode. A refresh returns a new pair, and the old refresh token stays
 valid until the new access token is first used. A client that lost the response
-can therefore refresh again. The code that authenticates `/mcp` must call
-`revoke_previous_refresh_token!` on each token it accepts, or old refresh tokens
-never die. Refresh tokens have no expiry of their own.
+can therefore refresh again. `McpServer::TokenVerifier` calls
+`revoke_previous_refresh_token!` on each token it accepts, so the old refresh
+token dies when the new access token is first used. Refresh tokens have no
+expiry of their own.
 
 **Client registration.** `ClientRegistration` accepts 1 to 5 redirect URIs. Each
 must be https, or http on a loopback host (Claude Code), with no fragment and no
@@ -105,6 +106,8 @@ clients. `/oauth/authorize` is not on that list.
 `config/recurring.yml`. It ends connections whose newest token is 90 days old,
 deletes revoked tokens and spent codes, and deletes clients older than a day
 that have no live token and no pending code. Nothing else deletes a client.
+**Disconnect** in Settings (`ConnectedApp.disconnect`) only revokes a client's
+tokens and codes for that user.
 
 **Data.** `oauth_applications`, `oauth_access_grants` and `oauth_access_tokens`
 are Doorkeeper's tables plus a `resource` column on the last two. Deleting a
@@ -149,8 +152,8 @@ A client outside your machine needs a public https host:
 4. When MainCourse asks you to sign in, use the seed user `test@example.com`
    with the password `password123`.
 
-MCP Inspector needs the `/mcp` endpoint. Until the app serves it, use the curl
-commands above against the ngrok host.
+`docs/mcp-server.md` shows how to call the tools with the token, including from
+the Inspector CLI without ngrok.
 
 ## Tests
 

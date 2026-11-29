@@ -3,10 +3,6 @@ require "test_helper"
 # Connects the way Claude does, with nothing but the MCP URL to start from.
 # The /mcp endpoint itself is not exercised here.
 class OauthEndToEndTest < ActionDispatch::IntegrationTest
-  CLAUDE_REGISTRATION = '{"client_name":"Claude","redirect_uris":["https://claude.ai/api/mcp/auth_callback"],' \
-    '"grant_types":["authorization_code","refresh_token"],"response_types":["code"],' \
-    '"token_endpoint_auth_method":"none"}'
-
   setup do
     @user = users(:one)
     host! "app.getmaincourse.com"
@@ -22,7 +18,7 @@ class OauthEndToEndTest < ActionDispatch::IntegrationTest
     server = response.parsed_body
     assert_equal [ "S256" ], server.fetch("code_challenge_methods_supported")
 
-    post server.fetch("registration_endpoint"), params: CLAUDE_REGISTRATION.dup,
+    post server.fetch("registration_endpoint"), params: OauthFlowTestHelper::CLAUDE_REGISTRATION.dup,
       headers: { "Content-Type" => "application/json" }
     assert_response :created
     client_id = response.parsed_body.fetch("client_id")

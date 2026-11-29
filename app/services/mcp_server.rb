@@ -2,7 +2,9 @@
 module McpServer
   VERSION = "1.0.0"
 
-  TOOLS = [].freeze
+  # The single list of tools. test/services/mcp_server/tool_contract_test.rb
+  # compares it with McpServer::Tools.constants.
+  TOOLS = [ Tools::SearchRecipes, Tools::GetRecipe ].freeze
 
   def self.resource_metadata
     MCP::Server::OAuth::ProtectedResourceMetadata.new(

@@ -71,5 +71,19 @@ module McpServer
       def ok(text, **structured)
         MCP::Tool::Response.new([ { type: "text", text: } ], structured_content: structured)
       end
+
+      def recipe_summary(recipe)
+        { id: recipe.id, name: recipe.name, cookbook: recipe.cookbook.display_name, url: recipe_url(recipe) }
+      end
+
+      def recipe_url(recipe)
+        Rails.application.routes.url_helpers.recipe_url(recipe, **AuthorizationServer.url_options)
+      end
+
+      # "45 min", "1 h 10 min", "2 h"
+      def duration_text(minutes)
+        hours, rest = minutes.divmod(60)
+        [ ("#{hours} h" if hours.positive?), ("#{rest} min" if rest.positive? || hours.zero?) ].compact.join(" ")
+      end
   end
 end

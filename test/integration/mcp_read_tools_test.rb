@@ -96,6 +96,14 @@ class McpReadToolsTest < ActionDispatch::IntegrationTest
     )
   end
 
+  test "get_recipe leaves out a time of zero" do
+    salad = recipes(:three)
+
+    result = call_tool(@token, "get_recipe", recipe_id: salad.id)
+
+    assert_equal "Caesar Salad (My Recipes), serves 2, prep 10 min", result.dig("content", 0, "text").lines.first.chomp
+  end
+
   test "get_recipe reports an import that is still running" do
     pending = @user.personal_cookbook.recipes.create!(
       name: Recipe::IMPORT_PLACEHOLDER_NAME, user: @user, import_status: :pending, source_url: "https://example.com/soup"

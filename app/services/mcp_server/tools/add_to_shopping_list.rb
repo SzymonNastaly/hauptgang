@@ -41,11 +41,13 @@ module McpServer
         list = recipe ? recipe_list(recipe, cookbook) : caller.cookbook!(cookbook)
 
         entries = recipe ? ShoppingList::RecipeItems.for(recipe, servings:) : []
-        excluded = exclude.map { |name| SearchFold.call(name.strip) }
-        kept = entries.reject { |entry| excluded.intersect?(folded_names(entry)) }
+        terms = exclude.map { |name| SearchFold.call(name.strip) }
+        kept = entries.reject { |entry| terms.any? { |term| names?(entry, term) } }
         staples = include_staples ? [] : kept.select(&:staple)
         kept -= staples
-        not_found = exclude.reject { |name| entries.any? { |entry| folded_names(entry).include?(SearchFold.call(name.strip)) } }
+        not_found = exclude.zip(terms).filter_map { |name, term| name if entries.none? { |entry| names?(entry, term) } }
+        # Until ParseRecipeIngredientsJob has read a line it has no amount to scale.
+        not_scaled = servings ? kept.reject { |entry| entry.ingredient.enrichment_version } : []
 
         payload = kept.map { |entry| recipe_item(recipe, entry) } + items.map { |item| free_item(list, item) }
         raise nothing_left(recipe, entries) if payload.empty?
@@ -58,7 +60,8 @@ module McpServer
 
         added = payload.map { |item| { name: item[:name], details: item[:details] } }
         skipped = staples.map(&:name)
-        ok text(list, added, skipped), cookbook: list.display_name, url: list_url, added:, skipped_staples: skipped, not_found:
+        ok text(list, added, skipped, not_scaled.map(&:name), servings),
+          cookbook: list.display_name, url: list_url, added:, skipped_staples: skipped, not_found:, not_scaled: not_scaled.map(&:name)
       end
 
       private
@@ -79,8 +82,11 @@ module McpServer
             "Ingredients: #{names.join(", ")}.", ingredients: names)
         end
 
-        def folded_names(entry)
-          [ entry.name, entry.ingredient.raw ].map { |name| SearchFold.call(name) }
+        # The parsed name, or a whole word of the raw line: before parsing,
+        # "lemon" still finds "1 lemon".
+        def names?(entry, term)
+          SearchFold.call(entry.name) == term ||
+            SearchFold.call(entry.ingredient.raw).match?(/(?<![[:alnum:]])#{Regexp.escape(term)}(?![[:alnum:]])/)
         end
 
         # The client_id is derived from what the item is, so a repeated call
@@ -103,10 +109,12 @@ module McpServer
           Rails.application.routes.url_helpers.shopping_list_items_url(**AuthorizationServer.url_options)
         end
 
-        def text(list, added, skipped)
+        def text(list, added, skipped, not_scaled, servings)
           names = added.map { |item| item[:details] ? "#{item[:name]} (#{item[:details]})" : item[:name] }
           [ "Added #{added.size} #{"item".pluralize(added.size)} to the #{list.display_name} shopping list: #{names.join(", ")}.",
-            ("Left out staples: #{skipped.join(", ")}." if skipped.any?), list_url ].compact.join(" ")
+            ("Left out staples: #{skipped.join(", ")}." if skipped.any?),
+            ("Not scaled to #{servings} servings, because MainCourse has not read their quantities yet: #{not_scaled.join(", ")}." if not_scaled.any?),
+            list_url ].compact.join(" ")
         end
     end
   end

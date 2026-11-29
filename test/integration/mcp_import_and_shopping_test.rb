@@ -10,7 +10,9 @@ class McpImportAndShoppingTest < ActionDispatch::IntegrationTest
       { raw: "500 g potatoes", name: "potatoes", amount: 500, unit: "g", canonical_name: "potato" },
       { raw: "salt", name: "salt", canonical_name: "salt" },
       { raw: "1 l water", name: "water", amount: 1, unit: "l", canonical_name: "water" }
-    ].each_with_index { |attributes, position| @soup.ingredients.create!(position:, **attributes) }
+    ].each_with_index do |attributes, position|
+      @soup.ingredients.create!(position:, enrichment_version: Llm::IngredientInstructions::VERSION, **attributes)
+    end
   end
 
   test "an import starts once, however often the call is retried" do
@@ -50,7 +52,7 @@ class McpImportAndShoppingTest < ActionDispatch::IntegrationTest
     assert_equal(
       { "cookbook" => "My Recipes", "url" => "https://app.getmaincourse.com/shopping_list",
         "added" => [ { "name" => "leeks", "details" => "3" }, { "name" => "potatoes", "details" => "500 g" } ],
-        "skipped_staples" => [ "salt", "water" ], "not_found" => [] },
+        "skipped_staples" => [ "salt", "water" ], "not_found" => [], "not_scaled" => [] },
       result.fetch("structuredContent")
     )
     assert_equal [ [ "leeks", "3", @soup.id ], [ "potatoes", "500 g", @soup.id ] ],
@@ -62,6 +64,17 @@ class McpImportAndShoppingTest < ActionDispatch::IntegrationTest
 
     assert_equal [ { "name" => "leeks", "details" => "4.5" }, { "name" => "potatoes", "details" => "750 g" } ],
       result.dig("structuredContent", "added")
+  end
+
+  test "lines not read yet are matched by word and reported as not scaled" do
+    tart = @user.personal_cookbook.recipes.create!(name: "Tart", user: @user, servings: 4,
+      ingredient_lines: [ "1 lemon", "200 g flour", "lemon zest" ])
+
+    result = call_tool(@token, "add_to_shopping_list", recipe_id: tart.id, servings: 8, exclude: [ "Lemon" ])
+
+    assert_equal "Added 1 item to the My Recipes shopping list: 200 g flour. Not scaled to 8 servings, because MainCourse " \
+      "has not read their quantities yet: 200 g flour. https://app.getmaincourse.com/shopping_list", result.dig("content", 0, "text")
+    assert_equal [ [ "200 g flour" ], [] ], result.fetch("structuredContent").values_at("not_scaled", "not_found")
   end
 
   test "staples are added when asked for, and excluded names are left off" do

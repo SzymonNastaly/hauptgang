@@ -37,8 +37,8 @@ module McpServer
         def heading(recipe)
           details = [ "#{recipe.name} (#{recipe.cookbook.display_name})" ]
           details << "serves #{recipe.servings}" if recipe.servings
-          details << "prep #{duration_text(recipe.prep_time)}" if recipe.prep_time
-          details << "cook #{duration_text(recipe.cook_time)}" if recipe.cook_time
+          details << "prep #{duration_text(recipe.prep_time)}" if recipe.prep_time.to_i.positive?
+          details << "cook #{duration_text(recipe.cook_time)}" if recipe.cook_time.to_i.positive?
           details.join(", ")
         end
 

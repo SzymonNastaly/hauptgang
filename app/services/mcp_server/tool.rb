@@ -13,7 +13,7 @@ module McpServer
     # Why Recipes::CoverImage skipped an image, as the end of a sentence.
     IMAGE_PROBLEMS = {
       not_https: "the link is not https",
-      unsafe_url: "the link points to a private or internal address",
+      unsafe_url: "the link is not a public web address",
       fetch_failed: "it could not be downloaded",
       timeout: "the download took too long",
       not_an_image: "the file is not a JPEG, PNG, WebP, GIF, AVIF or HEIC image",

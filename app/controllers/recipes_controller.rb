@@ -1,6 +1,7 @@
 class RecipesController < ApplicationController
   before_action :require_cookbook
   before_action :set_recipe, only: %i[show edit update destroy move]
+  rescue_from ImportLimitable::LimitReached, with: :redirect_to_import_limit
 
   SORTS = {
     "recent" => { label: "web.sort_recent", order: { updated_at: :desc } },
@@ -86,15 +87,10 @@ class RecipesController < ApplicationController
     url = params[:url].to_s.strip
     return redirect_to recipes_path, alert: t("web.flash.paste_link") if url.blank?
 
-    validation = RecipeImporters::UrlValidator.new(url).validate
-    return redirect_to recipes_path, alert: t("web.flash.invalid_import_url") unless validation.success?
-
-    started = start_import(source_url: url) do |placeholder|
-      RecipeImportJob.perform_later(Current.user.id, placeholder.id, url)
-    end
-    return unless started
-
+    Recipes::Import.start(user: Current.user, cookbook: current_cookbook, url:)
     redirect_to recipes_path, notice: t("web.flash.importing")
+  rescue Recipes::Import::InvalidUrl
+    redirect_to recipes_path, alert: t("web.flash.invalid_import_url")
   end
 
   # POST /recipes/import_photo — an upload or a camera capture
@@ -104,11 +100,11 @@ class RecipesController < ApplicationController
       return redirect_to recipes_path, alert: error
     end
 
-    started = start_import do |placeholder|
-      placeholder.import_image.attach(image)
-      RecipeImageExtractJob.perform_later(Current.user.id, placeholder.id)
+    placeholder = Current.user.within_import_limit do
+      current_cookbook.recipes.create!(name: Recipe::IMPORT_PLACEHOLDER_NAME, import_status: :pending, user: Current.user)
     end
-    return unless started
+    placeholder.import_image.attach(image)
+    RecipeImageExtractJob.perform_later(Current.user.id, placeholder.id)
 
     redirect_to recipes_path, notice: t("web.flash.reading_photo")
   end
@@ -132,29 +128,8 @@ class RecipesController < ApplicationController
     SORTS.fetch(params[:sort], SORTS.fetch(DEFAULT_SORT))
   end
 
-  # Mirrors the API: a pending placeholder created under a lock so the monthly
-  # limit cannot be raced, then a background job.
-  def start_import(source_url: nil)
-    placeholder = Current.user.with_lock do
-      if Current.user.import_limit_reached?
-        nil
-      else
-        current_cookbook.recipes.create!(
-          name: "Importing…",
-          source_url: source_url,
-          import_status: :pending,
-          user: Current.user
-        )
-      end
-    end
-
-    if placeholder.nil?
-      redirect_to pro_path, alert: t("web.flash.import_limit", count: User::FREE_MONTHLY_IMPORT_LIMIT)
-      return nil
-    end
-
-    yield placeholder
-    placeholder
+  def redirect_to_import_limit
+    redirect_to pro_path, alert: t("web.flash.import_limit", count: User::FREE_MONTHLY_IMPORT_LIMIT)
   end
 
   def validate_import_image(image)

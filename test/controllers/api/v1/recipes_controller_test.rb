@@ -230,7 +230,7 @@ class Api::V1::RecipesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pending", json["import_status"]
 
     recipe = Recipe.find(json["id"])
-    assert_equal "Importing...", recipe.name
+    assert_equal "Importing…", recipe.name
     assert_equal "https://example.com/recipe", recipe.source_url
     assert_equal @user.id, recipe.user_id
   end
@@ -356,7 +356,7 @@ class Api::V1::RecipesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pending", json["import_status"]
 
     recipe = Recipe.find(json["id"])
-    assert_equal "Importing...", recipe.name
+    assert_equal "Importing…", recipe.name
     assert_nil recipe.source_url
     assert_equal @user.id, recipe.user_id
   end
@@ -410,7 +410,7 @@ class Api::V1::RecipesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "pending", json["import_status"]
 
     recipe = Recipe.find(json["id"])
-    assert_equal "Importing...", recipe.name
+    assert_equal "Importing…", recipe.name
     assert_equal @user.id, recipe.user_id
     assert recipe.import_image.attached?
     assert_not recipe.cover_image.attached?

@@ -81,6 +81,8 @@ Rails.application.routes.draw do
   post "oauth/register", to: "authorization_server/registrations#create", as: :oauth_register
   get ".well-known/oauth-authorization-server", to: "authorization_server/metadata#authorization_server"
   get ".well-known/oauth-protected-resource(/mcp)", to: "authorization_server/metadata#protected_resource"
+  # Remote MCP server (docs/mcp-server.md). The transport answers GET with 405.
+  match "mcp", to: "mcp#handle", via: %i[get post delete]
 
   namespace :android do
     get "apple/sign_in", to: "apple_authentications#sign_in"

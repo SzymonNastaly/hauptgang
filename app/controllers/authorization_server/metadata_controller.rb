@@ -1,16 +1,10 @@
 module AuthorizationServer
   # The two documents a client discovers this server from. Every value derives
-  # from AuthorizationServer, Doorkeeper.config or a route helper.
+  # from AuthorizationServer, McpServer, Doorkeeper.config or a route helper.
   class MetadataController < ActionController::API
     # RFC 9728: GET /.well-known/oauth-protected-resource(/mcp)
     def protected_resource
-      render json: {
-        resource: AuthorizationServer.mcp_resource,
-        authorization_servers: [ AuthorizationServer.issuer ],
-        scopes_supported: Doorkeeper.config.scopes.to_a,
-        bearer_methods_supported: [ "header" ],
-        resource_name: "MainCourse"
-      }
+      render json: McpServer.resource_metadata.to_h
     end
 
     # RFC 8414: GET /.well-known/oauth-authorization-server
@@ -32,11 +26,6 @@ module AuthorizationServer
     end
 
     private
-      # A request that arrives on another accepted host still gets the
-      # canonical endpoints.
-      def default_url_options
-        issuer = URI.parse(AuthorizationServer.issuer)
-        { protocol: issuer.scheme, host: issuer.host, port: issuer.port }
-      end
+      def default_url_options = AuthorizationServer.url_options
   end
 end

@@ -13,6 +13,13 @@ module AuthorizationServer
     "#{issuer}/mcp"
   end
 
+  # For route helpers, so links point at the canonical host whichever host the
+  # request arrived on.
+  def self.url_options
+    uri = URI.parse(issuer)
+    { protocol: uri.scheme, host: uri.host, port: uri.port }
+  end
+
   # Returns the canonical resource for a `resource` request parameter, or nil
   # when it names something else. A blank parameter means the only resource
   # there is. Host case and a trailing slash are forgiven. A repeated parameter

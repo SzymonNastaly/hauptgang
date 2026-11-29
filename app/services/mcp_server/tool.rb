@@ -10,6 +10,17 @@ module McpServer
       nothing_to_change nothing_to_add validation_failed internal_error
     ].freeze
 
+    # Why Recipes::CoverImage skipped an image, as the end of a sentence.
+    IMAGE_PROBLEMS = {
+      not_https: "the link is not https",
+      unsafe_url: "the link points to a private or internal address",
+      fetch_failed: "it could not be downloaded",
+      timeout: "the download took too long",
+      not_an_image: "the file is not a JPEG, PNG, WebP, GIF, AVIF or HEIC image",
+      empty: "the file is empty",
+      too_large: "the file is larger than 15 MB"
+    }.freeze
+
     class Refusal < StandardError
       attr_reader :code, :details
 
@@ -78,6 +89,14 @@ module McpServer
 
       def recipe_url(recipe)
         Rails.application.routes.url_helpers.recipe_url(recipe, **AuthorizationServer.url_options)
+      end
+
+      def image_summary(outcome)
+        outcome && { status: outcome.status, reason: outcome.reason }
+      end
+
+      def image_note(outcome)
+        "\nThe image was not used: #{IMAGE_PROBLEMS.fetch(outcome.reason)}." if outcome && !outcome.attached?
       end
 
       # "45 min", "1 h 10 min", "2 h"

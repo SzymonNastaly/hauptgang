@@ -162,6 +162,24 @@ class OauthAuthorizationTest < ActionDispatch::IntegrationTest
     assert_equal "state-123", redirect_query["state"]
   end
 
+  test "Allow needs the CSRF token from the consent screen" do
+    sign_in_as @user
+
+    with_forgery_protection do
+      assert_no_difference "Doorkeeper::AccessGrant.count" do
+        post oauth_authorization_path, params: authorize_params(@client)
+      end
+      assert_response :unprocessable_entity
+
+      get oauth_authorization_path, params: authorize_params(@client)
+      token = css_select("form[action='/oauth/authorize'] input[name=authenticity_token]").first["value"]
+      assert_difference "Doorkeeper::AccessGrant.count", 1 do
+        post oauth_authorization_path, params: authorize_params(@client, authenticity_token: token)
+      end
+      assert_equal "state-123", redirect_query["state"]
+    end
+  end
+
   test "an unregistered redirect URI is shown an error instead of being redirected to" do
     sign_in_as @user
 
@@ -195,5 +213,14 @@ class OauthAuthorizationTest < ActionDispatch::IntegrationTest
     ensure
       OmniAuth.config.test_mode = previous_mode
       OmniAuth.config.mock_auth[:google_oauth2] = previous_auth
+    end
+
+    # The test environment turns CSRF protection off.
+    def with_forgery_protection
+      previous = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      yield
+    ensure
+      ActionController::Base.allow_forgery_protection = previous
     end
 end

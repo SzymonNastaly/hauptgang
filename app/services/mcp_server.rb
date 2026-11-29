@@ -4,7 +4,10 @@ module McpServer
 
   # The single list of tools. test/services/mcp_server/tool_contract_test.rb
   # compares it with McpServer::Tools.constants.
-  TOOLS = [ Tools::SaveRecipe, Tools::SearchRecipes, Tools::GetRecipe, Tools::UpdateRecipe ].freeze
+  TOOLS = [
+    Tools::SaveRecipe, Tools::ImportRecipeFromUrl, Tools::SearchRecipes,
+    Tools::GetRecipe, Tools::UpdateRecipe, Tools::AddToShoppingList
+  ].freeze
 
   def self.resource_metadata
     MCP::Server::OAuth::ProtectedResourceMetadata.new(

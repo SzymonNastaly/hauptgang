@@ -16,3 +16,6 @@ production:
   evaluate_lifecycle_notifications:
     class: EvaluateLifecycleNotificationsJob
     schedule: every hour at minute 5
+  prune_oauth_connections:
+    class: AuthorizationServer::PruneJob
+    schedule: every day at 4:20am

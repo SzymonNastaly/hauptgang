@@ -1,8 +1,5 @@
-require "stringio"
-
 class RecipeContentImportJob < ApplicationJob
   queue_as :default
-  CoverImageSource = Data.define(:url, :source)
 
   def perform(user_id, recipe_id, source_url, json_ld_strings, html, meta_tags = {}, cover_image_candidates = [])
     user = User.find_by(id: user_id)
@@ -85,128 +82,22 @@ class RecipeContentImportJob < ApplicationJob
   end
 
   def attach_best_cover_image(recipe, extracted_cover_image_url, meta_tags, cover_image_candidates)
-    sources = cover_image_sources(extracted_cover_image_url, meta_tags, cover_image_candidates)
-    if sources.empty?
+    urls = [
+      extracted_cover_image_url,
+      meta_tags["og:image:secure_url"],
+      meta_tags["og:image"],
+      meta_tags["twitter:image"],
+      *Array(cover_image_candidates)
+    ].map { |url| url.to_s.strip }.compact_blank.uniq
+
+    if urls.empty?
       Rails.logger.info("[RecipeContentImportJob] No cover image candidate found (json-ld/meta/dom candidates missing)")
       return
     end
 
-    Rails.logger.info(
-      "[RecipeContentImportJob] Cover image candidates for recipe #{recipe.id}: total=#{sources.size}"
-    )
+    return if urls.any? { |url| Recipes::CoverImage.attach_from_url(recipe, url).attached? }
 
-    sources.each_with_index do |source_candidate, attempt_index|
-      if attach_cover_image(recipe, source_candidate, attempt_index)
-        return
-      end
-    end
-
-    Rails.logger.info("[RecipeContentImportJob] Could not attach cover image for recipe #{recipe.id} after #{sources.size} attempts")
-  end
-
-  def attach_cover_image(recipe, source_candidate, attempt_index)
-    unless valid_cover_image_url?(recipe, source_candidate, attempt_index)
-      return false
-    end
-
-    image_url = source_candidate.url
-    source = source_candidate.source
-    Rails.logger.info("[RecipeContentImportJob] Cover image attempt=#{attempt_index} source=#{source} fetching")
-
-    response = cover_image_client.get(image_url)
-
-    unless response.success?
-      Rails.logger.info "[RecipeContentImportJob] Cover image attempt=#{attempt_index} source=#{source} fetch_failed status=#{response.status} recipe=#{recipe.id}"
-      return false
-    end
-
-    content_type = response.headers["content-type"].to_s
-    unless content_type.start_with?("image/")
-      Rails.logger.info "[RecipeContentImportJob] Cover image attempt=#{attempt_index} source=#{source} invalid_content_type recipe=#{recipe.id} content_type=#{content_type}"
-      return false
-    end
-
-    if response.body.blank? || response.body.bytesize == 0
-      Rails.logger.info "[RecipeContentImportJob] Cover image attempt=#{attempt_index} source=#{source} empty_body recipe=#{recipe.id}"
-      return false
-    end
-
-    if response.body.bytesize > 15.megabytes
-      Rails.logger.info "[RecipeContentImportJob] Cover image attempt=#{attempt_index} source=#{source} too_large recipe=#{recipe.id} bytes=#{response.body.bytesize}"
-      return false
-    end
-
-    filename = extract_filename(image_url)
-    recipe.cover_image.attach(
-      io: StringIO.new(response.body),
-      filename: filename,
-      content_type: content_type
-    )
-    Rails.logger.info("[RecipeContentImportJob] Cover image attempt=#{attempt_index} source=#{source} attached recipe=#{recipe.id}")
-    true
-  rescue => error
-    Rails.logger.error "[RecipeContentImportJob] Cover image attempt=#{attempt_index} source=#{source} attach_failed recipe=#{recipe.id}: #{error.class} - #{error.message}"
-    false
-  end
-
-  def cover_image_sources(extracted_cover_image_url, meta_tags, cover_image_candidates)
-    sources = []
-    dedupe = {}
-
-    source_candidate = build_cover_image_source(extracted_cover_image_url, "json_ld_or_extractor", dedupe)
-    sources << source_candidate if source_candidate
-
-    meta_values = [
-      meta_tags["og:image:secure_url"],
-      meta_tags["og:image"],
-      meta_tags["twitter:image"]
-    ]
-    meta_values.each do |meta_url|
-      source_candidate = build_cover_image_source(meta_url, "meta_tag", dedupe)
-      sources << source_candidate if source_candidate
-    end
-
-    Array(cover_image_candidates).each do |candidate_url|
-      source_candidate = build_cover_image_source(candidate_url, "dom_candidate", dedupe)
-      sources << source_candidate if source_candidate
-    end
-
-    sources
-  end
-
-  def build_cover_image_source(raw_url, source, dedupe)
-    image_url = raw_url.to_s.strip
-    return if image_url.blank? || dedupe[image_url]
-
-    dedupe[image_url] = true
-    CoverImageSource.new(url: image_url, source:)
-  end
-
-  def valid_cover_image_url?(recipe, source_candidate, attempt_index)
-    validation = RecipeImporters::UrlValidator.new(source_candidate.url).validate
-    return true if validation.success?
-
-    Rails.logger.info(
-      "[RecipeContentImportJob] Cover image attempt=#{attempt_index} source=#{source_candidate.source} validation_failed recipe=#{recipe.id}: #{validation.error}"
-    )
-    false
-  end
-
-  def cover_image_client
-    Faraday.new do |conn|
-      conn.response :follow_redirects, limit: 5, callback: RecipeImporters::UrlValidator::REJECT_UNSAFE_REDIRECT
-      conn.options.timeout = 10
-      conn.options.open_timeout = 5
-      conn.headers["User-Agent"] = "Mozilla/5.0 (compatible; Hauptgang Recipe Importer)"
-    end
-  end
-
-  def extract_filename(url)
-    uri = URI.parse(url)
-    name = File.basename(uri.path.to_s)
-    name.presence || "cover-image"
-  rescue URI::InvalidURIError
-    "cover-image"
+    Rails.logger.info("[RecipeContentImportJob] Could not attach cover image for recipe #{recipe.id} after #{urls.size} attempts")
   end
 
   def build_error_message(url)

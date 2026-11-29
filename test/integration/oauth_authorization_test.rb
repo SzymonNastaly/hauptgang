@@ -105,6 +105,20 @@ class OauthAuthorizationTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_grant", response.parsed_body["error"]
   end
 
+  test "the token endpoint accepts a form-encoded body" do
+    sign_in_as @user
+    body = URI.encode_www_form(
+      grant_type: "authorization_code", client_id: @client.uid, redirect_uri: @client.redirect_uri,
+      code: approve_authorization(@client), code_verifier: OauthFlowTestHelper::CODE_VERIFIER
+    )
+
+    post oauth_token_path, params: body, headers: { "Content-Type" => "application/x-www-form-urlencoded" }
+
+    assert_response :success
+    assert_equal "recipes", response.parsed_body["scope"]
+    assert_equal 1, Doorkeeper::AccessToken.count
+  end
+
   test "a wrong PKCE verifier is refused" do
     sign_in_as @user
     code = approve_authorization(@client)

@@ -30,6 +30,9 @@ Doorkeeper.configure do
   allow_token_introspection false
   access_token_methods :from_bearer_authorization
 
+  # Claude Code listens on a loopback port over plain http (RFC 8252).
+  force_ssl_in_redirect_uri { |uri| !AuthorizationServer::ClientRegistration.loopback?(uri) }
+
   # Errors go back to the client's redirect URI. Doorkeeper still renders,
   # and never redirects, when the client or the redirect URI itself is invalid.
   handle_auth_errors :redirect

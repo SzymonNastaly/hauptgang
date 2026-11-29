@@ -287,6 +287,19 @@ pl:
       allow: Zezwól
       error_heading: Nie udało się rozpocząć łączenia
       error_hint: Wróć do aplikacji, którą chcesz połączyć, i spróbuj ponownie.
+    connected_apps:
+      title: Połączone aplikacje
+      connect_claude: Połącz z Claude
+      connect_hint: Zapisuj, wyszukuj i zmieniaj przepisy oraz uzupełniaj listę zakupów w czacie z Claude.
+      copy: Kopiuj
+      step_open: W Claude otwórz Ustawienia, potem Konektory, i dodaj niestandardowy konektor.
+      step_paste: Wklej ten adres i dodaj konektor.
+      step_allow: Zaloguj się do MainCourse, jeśli trzeba, i naciśnij Zezwól.
+      activity: Powrót do %{host} · ostatnio aktywna %{time} temu
+      none: Brak połączonych aplikacji.
+      disconnect: Odłącz
+      confirm_disconnect: Odłączyć %{name}? Aplikacja natychmiast straci dostęp do Twojego konta.
+      disconnected: Aplikacja jest odłączona i nie ma już dostępu do Twojego konta.
     flash:
       type_delete: Wpisz %{phrase}, aby potwierdzić.
       account_deleted: Twoje konto zostało usunięte.

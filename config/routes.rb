@@ -130,6 +130,7 @@ Rails.application.routes.draw do
   post "invite/:token/reject", to: "invitations#reject", as: :reject_invite
 
   resource :settings, only: [ :edit, :update ]
+  resources :connected_apps, only: :destroy, path: "settings/connected_apps"
   resource :account, only: [ :show, :destroy ]
   get "pro", to: "pro#show", as: :pro
 

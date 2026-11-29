@@ -39,11 +39,10 @@ class RecipesController < ApplicationController
   end
 
   def create
-    @recipe = current_cookbook.recipes.new(recipe_params.except(:ingredients))
+    @recipe = current_cookbook.recipes.new(recipe_params)
     @recipe.user = Current.user
 
     if @recipe.save
-      apply_ingredients(@recipe)
       redirect_to @recipe, notice: t("web.flash.recipe_saved")
     else
       render :new, status: :unprocessable_entity
@@ -54,8 +53,7 @@ class RecipesController < ApplicationController
   end
 
   def update
-    if @recipe.update(recipe_params.except(:ingredients))
-      apply_ingredients(@recipe)
+    if @recipe.update(recipe_params)
       redirect_to @recipe, notice: t("web.flash.recipe_updated")
     else
       render :edit, status: :unprocessable_entity
@@ -140,13 +138,6 @@ class RecipesController < ApplicationController
     nil
   end
 
-  def apply_ingredients(recipe)
-    return unless recipe_params.key?(:ingredients)
-
-    recipe.replace_ingredients_from_strings(recipe_params[:ingredients])
-    ParseRecipeIngredientsJob.perform_later(recipe.id)
-  end
-
   def recipe_params
     @recipe_params ||= begin
       permitted = params.expect(
@@ -156,6 +147,7 @@ class RecipesController < ApplicationController
 
       permitted[:instructions] = Array(permitted[:instructions]).map { |s| s.to_s.strip }.reject(&:blank?) if permitted.key?(:instructions)
       permitted[:tag_ids] = Array(permitted[:tag_ids]).reject(&:blank?) if permitted.key?(:tag_ids)
+      permitted[:ingredient_lines] = permitted.delete(:ingredients) if permitted.key?(:ingredients)
 
       # An untouched file field posts "", which Active Storage treats as "purge".
       permitted.delete(:cover_image) if permitted[:cover_image].blank?

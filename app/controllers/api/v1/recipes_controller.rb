@@ -59,14 +59,7 @@ module Api
           end
         end
 
-        attrs = recipe_params
-        ingredients_strings = attrs.delete(:ingredients)
-
-        if recipe.update(attrs)
-          if ingredients_strings
-            recipe.replace_ingredients_from_strings(ingredients_strings)
-            ParseRecipeIngredientsJob.perform_later(recipe.id)
-          end
+        if recipe.update(recipe_params)
           render json: recipe_detail_json(recipe.reload)
         else
           render_validation_errors(recipe)
@@ -239,9 +232,7 @@ module Api
         permitted = params.permit(:name, :prep_time, :cook_time, :servings, :notes, :source_url, :favorite, :cookbook_id,
           :cover_image, ingredients: [], instructions: [])
 
-        if permitted[:ingredients].is_a?(Array)
-          permitted[:ingredients] = permitted[:ingredients].reject(&:blank?)
-        end
+        permitted[:ingredient_lines] = permitted.delete(:ingredients) if permitted.key?(:ingredients)
 
         if permitted[:instructions].is_a?(Array)
           permitted[:instructions] = permitted[:instructions].reject(&:blank?)

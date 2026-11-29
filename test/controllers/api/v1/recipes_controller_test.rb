@@ -628,7 +628,7 @@ class Api::V1::RecipesControllerTest < ActionDispatch::IntegrationTest
 
   test "update changes ingredients" do
     recipe = @cookbook.recipes.create!(user: @user, name: "Test")
-    recipe.replace_ingredients_from_strings([ "old ingredient" ])
+    recipe.update!(ingredient_lines: [ "old ingredient" ])
 
     patch api_v1_recipe_url(recipe),
       params: { ingredients: [ "flour", "sugar", "butter" ] },
@@ -758,7 +758,7 @@ class Api::V1::RecipesControllerTest < ActionDispatch::IntegrationTest
 
   test "update can change multiple fields at once" do
     recipe = @cookbook.recipes.create!(user: @user, name: "Old", instructions: [ "b" ], notes: "old")
-    recipe.replace_ingredients_from_strings([ "a" ])
+    recipe.update!(ingredient_lines: [ "a" ])
 
     patch api_v1_recipe_url(recipe),
       params: { name: "New", ingredients: [ "x", "y" ], instructions: [ "z" ], notes: "new", prep_time: 10, cook_time: 20, servings: 4 },

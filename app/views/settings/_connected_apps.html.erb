@@ -36,7 +36,7 @@
       </span>
       <span class="min-w-0 grow">
         <span class="block truncate text-[13.5px] font-medium tracking-[-0.15px]"><%= app.name %></span>
-        <span class="mt-0.5 block truncate text-[11.5px] font-light text-muted">
+        <span class="mt-0.5 block text-[11.5px] font-light text-muted">
           <%= t("web.connected_apps.activity", host: app.redirect_host, time: time_ago_in_words(app.last_active_at)) %>
         </span>
       </span>

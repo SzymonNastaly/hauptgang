@@ -39,6 +39,10 @@ gem "omniauth-apple", "~> 1.4"
 gem "omniauth-google-oauth2", "~> 1.2"
 gem "omniauth-rails_csrf_protection", "~> 2.0"
 
+# OAuth 2.1 authorization server for the MCP connector (docs/oauth-authorization-server.md).
+# Pinned because AuthorizationServer:: subclasses its controllers.
+gem "doorkeeper", "5.9.10"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 

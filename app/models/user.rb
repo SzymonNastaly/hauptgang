@@ -13,6 +13,10 @@ class User < ApplicationRecord
   has_many :shopping_list_items, dependent: :nullify
   has_many :recipe_engagements, dependent: :delete_all
   has_many :notification_deliveries, dependent: :delete_all
+  has_many :oauth_access_grants, class_name: "Doorkeeper::AccessGrant", foreign_key: :resource_owner_id,
+    dependent: :delete_all
+  has_many :oauth_access_tokens, class_name: "Doorkeeper::AccessToken", foreign_key: :resource_owner_id,
+    dependent: :delete_all
 
   normalizes :email_address, with: ->(email) { email.strip.downcase }
   normalizes :name, with: ->(name) { name.to_s.strip }

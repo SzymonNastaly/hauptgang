@@ -163,6 +163,8 @@ GEM
       irb (~> 1.10)
       reline (>= 0.3.8)
     docile (1.4.1)
+    doorkeeper (5.9.10)
+      railties (>= 5)
     dotenv (3.2.0)
     drb (2.2.3)
     ed25519 (1.4.0)
@@ -613,6 +615,7 @@ DEPENDENCIES
   bundler-audit
   capybara
   debug
+  doorkeeper (= 5.9.10)
   faraday
   faraday-follow_redirects
   googleauth (~> 1.17)

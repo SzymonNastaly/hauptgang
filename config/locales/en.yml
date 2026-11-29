@@ -262,6 +262,17 @@ en:
     search_results_html:
       one: "%{number} result across %{names}"
       other: "%{number} results across %{names}"
+    oauth:
+      title: Connect an app
+      heading: "%{client} wants to access your MainCourse account"
+      client_name_hint: The app chose this name itself. Check where you will be sent before you allow it.
+      returns_to: After you decide, you go back to
+      permissions_heading: It will be able to
+      scopes:
+        recipes: read, save and change your recipes, and add items to your shopping lists
+      allow: Allow
+      error_heading: This connection could not be started
+      error_hint: Go back to the app you were connecting and try again.
     flash:
       type_delete: Type %{phrase} to confirm.
       account_deleted: Your account has been deleted.

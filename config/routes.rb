@@ -72,6 +72,13 @@ Rails.application.routes.draw do
     as: :confirm_apple_account_creation
   get "auth/failure", to: "omniauth_callbacks#failure"
 
+  # OAuth 2.1 authorization server (docs/oauth-authorization-server.md). Unrelated
+  # to the social sign-in routes above.
+  use_doorkeeper do
+    controllers authorizations: "authorization_server/authorizations", tokens: "authorization_server/tokens"
+    skip_controllers :applications, :authorized_applications, :token_info
+  end
+
   namespace :android do
     get "apple/sign_in", to: "apple_authentications#sign_in"
     get "apple/confirm_account_creation", to: "apple_authentications#confirm_account_creation"

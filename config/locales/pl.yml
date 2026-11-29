@@ -276,6 +276,17 @@ pl:
       few: "%{number} wyniki w %{names}"
       many: "%{number} wyników w %{names}"
       other: "%{number} wyniku w %{names}"
+    oauth:
+      title: Połącz aplikację
+      heading: "%{client} chce uzyskać dostęp do Twojego konta MainCourse"
+      client_name_hint: Tę nazwę aplikacja podała sama. Zanim się zgodzisz, sprawdź, dokąd nastąpi przekierowanie.
+      returns_to: Potem wrócisz do
+      permissions_heading: Aplikacja będzie mogła
+      scopes:
+        recipes: czytać, zapisywać i zmieniać Twoje przepisy oraz dodawać pozycje do list zakupów
+      allow: Zezwól
+      error_heading: Nie udało się rozpocząć łączenia
+      error_hint: Wróć do aplikacji, którą chcesz połączyć, i spróbuj ponownie.
     flash:
       type_delete: Wpisz %{phrase}, aby potwierdzić.
       account_deleted: Twoje konto zostało usunięte.

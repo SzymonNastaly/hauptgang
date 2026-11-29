@@ -32,6 +32,10 @@ module OauthFlowTestHelper
     }
   end
 
+  def refresh_tokens(client, refresh_token, **extra)
+    post oauth_token_path, params: { grant_type: "refresh_token", client_id: client.uid, refresh_token:, **extra }
+  end
+
   def redirect_query
     Rack::Utils.parse_query(URI(response.location).query)
   end

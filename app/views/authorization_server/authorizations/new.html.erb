@@ -42,6 +42,7 @@
   <%= hidden_field_tag :scope, @pre_auth.scope, id: nil %>
   <%= hidden_field_tag :code_challenge, @pre_auth.code_challenge, id: nil %>
   <%= hidden_field_tag :code_challenge_method, @pre_auth.code_challenge_method, id: nil %>
+  <%= hidden_field_tag :resource, params[:resource], id: nil %>
 <% end %>
 
 <%# Turbo would follow the redirect to the client with fetch and fail on CORS. %>

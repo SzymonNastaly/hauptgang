@@ -22,6 +22,11 @@ Doorkeeper.configure do
   access_token_expires_in 1.hour
   authorization_code_expires_in 5.minutes
 
+  # RFC 8707. Doorkeeper copies `resource` from the authorize request to the
+  # grant, to the token and to every refreshed token.
+  # AuthorizationServer::AuthorizationsController#bind_resource decides its value.
+  custom_access_token_attributes [ :resource ]
+
   allow_token_introspection false
   access_token_methods :from_bearer_authorization
 
